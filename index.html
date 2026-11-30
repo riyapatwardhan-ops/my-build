@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Steep Street Tea Quiz</title>
+<style>
+/* Layout: one centered card, one screen at a time, demo note pinned below */
+:root {
+  --bg: #eef3ec;
+  --surface: #ffffff;
+  --ink: #1d2a22;
+  --muted: #56655b;
+  --leaf: #2e7355;
+  --leaf-ink: #ffffff;
+  --honey: #e3a23a;
+  --line: #d3ddd2;
+  --soft: #e3ece2;
+  --error: #b3261e;
+  --font-display: "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131b16; --surface: #1c2620; --ink: #e8efe9; --muted: #a3b2a7;
+    --leaf: #5fb88d; --leaf-ink: #0f1a14; --honey: #f0b552; --line: #2f3d34;
+    --soft: #243029; --error: #ff8a80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131b16; --surface: #1c2620; --ink: #e8efe9; --muted: #a3b2a7;
+  --leaf: #5fb88d; --leaf-ink: #0f1a14; --honey: #f0b552; --line: #2f3d34;
+  --soft: #243029; --error: #ff8a80; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--font-body);
+  padding-block: 32px 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px 24px;
+  box-shadow: 0 12px 32px -20px rgba(20, 50, 35, 0.35);
+}
+.screen { display: flex; flex-direction: column; gap: 18px; }
+[hidden] { display: none !important; }
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font: 700 0.85rem/1 var(--font-display);
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--leaf);
+}
+.brand svg { flex: none; }
+h1, h2 {
+  font-family: var(--font-display);
+  margin: 0;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2rem, 8vw, 2.6rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.35rem, 5vw, 1.6rem); font-weight: 700; }
+p { margin: 0; }
+.hook { font-size: 1.1rem; color: var(--muted); max-width: 40ch; }
+.cup {
+  align-self: center;
+  margin: 4px 0;
+}
+.btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--leaf);
+  color: var(--leaf-ink);
+  font: 700 1.05rem/1 var(--font-display);
+  padding: 16px 28px;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: scale(0.98); }
+.btn:focus-visible, .answer:focus-visible, input:focus-visible {
+  outline: 3px solid var(--honey);
+  outline-offset: 2px;
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--leaf);
+  border: 2px solid var(--leaf);
+}
+.progress-meta {
+  display: flex; justify-content: space-between;
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden;
+}
+.fill {
+  height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, var(--leaf), var(--honey));
+  transition: width 0.35s ease;
+}
+.answers { display: grid; gap: 10px; }
+.answer {
+  appearance: none;
+  display: flex; align-items: center; gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  font: 500 1rem/1.35 var(--font-body);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.answer:hover { border-color: var(--leaf); background: var(--soft); }
+.answer .emoji { font-size: 1.5rem; flex: none; }
+.result-label {
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+}
+.result-emoji { font-size: 3rem; line-height: 1; }
+.product {
+  display: flex; gap: 14px; align-items: center;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 16px;
+}
+.product .swatch {
+  flex: none; width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.6rem;
+}
+.product strong { display: block; font-family: var(--font-display); font-size: 1.1rem; }
+.product span { color: var(--muted); font-size: 0.95rem; }
+.offer {
+  border-top: 1px dashed var(--line);
+  padding-top: 18px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.offer label { font-weight: 700; font-family: var(--font-display); font-size: 1.1rem; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row input {
+  flex: 1 1 200px; min-width: 0;
+  font: 1rem var(--font-body);
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 14px 18px;
+}
+.row .btn { flex: 0 0 auto; }
+.error { color: var(--error); font-size: 0.9rem; min-height: 1.2em; }
+.thanks {
+  background: var(--soft); border-radius: 14px; padding: 16px;
+  font-weight: 600;
+}
+.demo-note {
+  font-size: 0.85rem; color: var(--muted); text-align: center; max-width: 560px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="card">
+
+  <section class="screen" id="start">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15z" fill="currentColor"/><path d="M5 19l8-8" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Steep Street
+    </div>
+    <h1>Which tea is your work-from-home sidekick?</h1>
+    <p class="hook">Five quick questions about your workday, and we'll match you with the loose-leaf blend that fits how you actually work.</p>
+    <svg class="cup" width="150" height="120" viewBox="0 0 150 120" aria-hidden="true">
+      <path d="M58 28c-6-8 6-12 0-20M75 28c-6-8 6-12 0-20M92 28c-6-8 6-12 0-20" fill="none" stroke="var(--muted)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M30 40h90v28a34 34 0 0 1-34 34H64a34 34 0 0 1-34-34z" fill="var(--leaf)"/>
+      <path d="M120 50h6a14 14 0 0 1 0 28h-9" fill="none" stroke="var(--leaf)" stroke-width="7"/>
+      <rect x="20" y="104" width="110" height="8" rx="4" fill="var(--honey)"/>
+      <circle cx="60" cy="64" r="4" fill="var(--leaf-ink)"/><circle cx="90" cy="64" r="4" fill="var(--leaf-ink)"/>
+      <path d="M66 76q9 8 18 0" fill="none" stroke="var(--leaf-ink)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <button class="btn" id="startBtn" type="button">Start the quiz</button>
+  </section>
+
+  <section class="screen" id="quiz" hidden>
+    <div class="progress-meta"><span id="qCount">Question 1 of 5</span><span id="qPct">0%</span></div>
+    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="track"><div class="fill" id="fill"></div></div>
+    <h2 id="qText"></h2>
+    <div class="answers" id="answers"></div>
+  </section>
+
+  <section class="screen" id="result" hidden>
+    <div class="result-emoji" id="rEmoji"></div>
+    <div>
+      <div class="result-label">You are</div>
+      <h1 id="rName"></h1>
+    </div>
+    <p id="rText"></p>
+    <div class="product">
+      <div class="swatch" id="rSwatch"></div>
+      <div>
+        <div class="result-label">Your match</div>
+        <strong id="rProduct"></strong>
+        <span id="rDesc"></span>
+      </div>
+    </div>
+
+    <form class="offer" id="offerForm" novalidate>
+      <label for="email">Get 10% off your first order.</label>
+      <div class="row">
+        <input id="email" type="email" inputmode="email" autocomplete="off" placeholder="you@example.com">
+        <button class="btn" type="submit">Get my code</button>
+      </div>
+      <div class="error" id="emailError" aria-live="polite"></div>
+    </form>
+    <div class="thanks" id="thanks" hidden aria-live="polite">🎉 Thanks! In the live shop, your 10% off code would be emailed to you now.</div>
+
+    <button class="btn ghost" id="retakeBtn" type="button">Retake the quiz</button>
+  </section>
+
+</main>
+<p class="demo-note">Class demo. Nothing you type is sent or saved.</p>
+
+<script>
+(function () {
+  // Products in tie-break order: on a tie, the earliest one wins.
+  var products = [
+    {
+      name: "Morning Spark", emoji: "☀️", color: "#e3a23a",
+      desc: "Malty breakfast black tea with a bright orange-peel finish.",
+      result: "The Go-Getter",
+      text: "You start fast and you like to see things get done before lunch. Morning Spark gives you a bold, steady lift without the coffee crash, so you keep the pace all day."
+    },
+    {
+      name: "Focus Flow", emoji: "🍃", color: "#2e7355",
+      desc: "Japanese sencha with a little matcha for calm, clear focus.",
+      result: "The Deep Worker",
+      text: "You do your best work with headphones on and notifications off. Focus Flow pairs gentle caffeine with L-theanine, so your mind stays sharp and your nerves stay calm."
+    },
+    {
+      name: "Golden Calm", emoji: "🌙", color: "#c9822b",
+      desc: "Caffeine-free rooibos, chamomile and turmeric.",
+      result: "The Cozy Recharger",
+      text: "You know rest is part of the job, and your desk probably has a blanket nearby. Golden Calm is warm, spiced and caffeine-free, perfect for unwinding at 3pm or 9pm."
+    },
+    {
+      name: "Berry Bright", emoji: "🍓", color: "#c2416b",
+      desc: "Hibiscus, elderberry and apple. Great hot or iced.",
+      result: "The Day Brightener",
+      text: "You bring the energy to every video call and get bored by beige. Berry Bright is tangy, juicy and caffeine-free, so you can refill all afternoon."
+    }
+  ];
+
+  // Each answer's "p" is the index of the product it scores a point for.
+  var questions = [
+    { q: "How does your workday usually start?", a: [
+      { t: "Straight into the inbox", e: "📬", p: 0 },
+      { t: "A to-do list and a quiet first hour", e: "📝", p: 1 },
+      { t: "Slowly, with a stretch and a warm mug", e: "🧘", p: 2 },
+      { t: "Music on, volume up", e: "🎧", p: 3 } ] },
+    { q: "Your 3pm slump feels like...", a: [
+      { t: "I need a jolt, right now", e: "⚡", p: 0 },
+      { t: "My brain is foggy and I can't focus", e: "🌫️", p: 1 },
+      { t: "Stress. Shoulders up to my ears", e: "😮‍💨", p: 2 },
+      { t: "Boredom. I need something fun", e: "🥱", p: 3 } ] },
+    { q: "Pick a flavor you'd happily sip all day.", a: [
+      { t: "Bold and malty", e: "🍞", p: 0 },
+      { t: "Fresh and grassy", e: "🌱", p: 1 },
+      { t: "Warm and spiced", e: "🍯", p: 2 },
+      { t: "Sweet-tart and fruity", e: "🍒", p: 3 } ] },
+    { q: "What does your desk look like?", a: [
+      { t: "Busy. A lot is happening at once", e: "🗂️", p: 0 },
+      { t: "Clean, with one thing open at a time", e: "🖥️", p: 1 },
+      { t: "Candle, plant and a soft blanket", e: "🪴", p: 2 },
+      { t: "Stickers and colorful sticky notes", e: "🌈", p: 3 } ] },
+    { q: "When you log off, you...", a: [
+      { t: "Go for a run or hit the gym", e: "🏃", p: 0 },
+      { t: "Read or learn something new", e: "📚", p: 1 },
+      { t: "Take a bath and get an early night", e: "🛁", p: 2 },
+      { t: "See friends or cook something new", e: "🍳", p: 3 } ] }
+  ];
+
+  var scores, current;
+  var $ = function (id) { return document.getElementById(id); };
+  var screens = { start: $("start"), quiz: $("quiz"), result: $("result") };
+
+  function show(name) {
+    Object.keys(screens).forEach(function (k) { screens[k].hidden = (k !== name); });
+    window.scrollTo(0, 0);
+  }
+
+  function setProgress(done) {
+    var pct = Math.round((done / questions.length) * 100);
+    $("fill").style.width = pct + "%";
+    $("qPct").textContent = pct + "%";
+    $("track").setAttribute("aria-valuenow", done);
+  }
+
+  function renderQuestion() {
+    var item = questions[current];
+    $("qCount").textContent = "Question " + (current + 1) + " of " + questions.length;
+    $("qText").textContent = item.q;
+    setProgress(current);
+    var box = $("answers");
+    box.innerHTML = "";
+    item.a.forEach(function (ans) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "answer";
+      var e = document.createElement("span");
+      e.className = "emoji";
+      e.setAttribute("aria-hidden", "true");
+      e.textContent = ans.e;
+      var t = document.createElement("span");
+      t.textContent = ans.t;
+      b.appendChild(e);
+      b.appendChild(t);
+      b.addEventListener("click", function () { choose(ans.p); });
+      box.appendChild(b);
+    });
+  }
+
+  function choose(productIndex) {
+    scores[productIndex] += 1;
+    current += 1;
+    if (current < questions.length) {
+      renderQuestion();
+    } else {
+      setProgress(questions.length);
+      showResult();
+    }
+  }
+
+  function showResult() {
+    var best = 0;
+    for (var i = 1; i < scores.length; i++) {
+      if (scores[i] > scores[best]) best = i; // strict ">" keeps the first product on a tie
+    }
+    var p = products[best];
+    $("rEmoji").textContent = p.emoji;
+    $("rName").textContent = p.result;
+    $("rText").textContent = p.text;
+    $("rProduct").textContent = p.name;
+    $("rDesc").textContent = p.desc;
+    $("rSwatch").textContent = p.emoji;
+    $("rSwatch").style.background = p.color;
+    show("result");
+  }
+
+  function startQuiz() {
+    scores = [0, 0, 0, 0];
+    current = 0;
+    $("offerForm").hidden = false;
+    $("thanks").hidden = true;
+    $("email").value = "";
+    $("emailError").textContent = "";
+    renderQuestion();
+    show("quiz");
+  }
+
+  $("startBtn").addEventListener("click", startQuiz);
+  $("retakeBtn").addEventListener("click", startQuiz);
+
+  // Checks the format only. The value is never sent or stored anywhere.
+  $("offerForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var value = $("email").value.trim();
+    var looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+    if (!looksLikeEmail) {
+      $("emailError").textContent = "That doesn't look like an email. Try something like name@example.com.";
+      $("email").focus();
+      return;
+    }
+    $("emailError").textContent = "";
+    $("email").value = "";
+    $("offerForm").hidden = true;
+    $("thanks").hidden = false;
+  });
+})();
+</script>
+</body>
+</html>
+
+How to use it:
+
+Save the code as index.html and double-click it to open it in any browser. It works offline and on a phone.
+To swap in your own products and results, edit the products list at the top of the script. Their order is the tie-break order.
+To rewrite a question, edit the questions list. On each answer, p is the product it scores a point for: 0, 1, 2 or 3.
+2. Pricing calculator: index.html
+html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Steep Street Plan Finder</title>
+<style>
+/* Layout: header, slider panel beside a live recommendation, then three plan cards */
+:root {
+  --bg: #eef3ec;
+  --surface: #ffffff;
+  --ink: #1d2a22;
+  --muted: #56655b;
+  --leaf: #2e7355;
+  --leaf-ink: #ffffff;
+  --honey: #e3a23a;
+  --line: #d3ddd2;
+  --soft: #e3ece2;
+  --font-display: "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131b16; --surface: #1c2620; --ink: #e8efe9; --muted: #a3b2a7;
+    --leaf: #5fb88d; --leaf-ink: #0f1a14; --honey: #f0b552; --line: #2f3d34;
+    --soft: #243029; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131b16; --surface: #1c2620; --ink: #e8efe9; --muted: #a3b2a7;
+  --leaf: #5fb88d; --leaf-ink: #0f1a14; --honey: #f0b552; --line: #2f3d34;
+  --soft: #243029; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--font-body);
+  padding-block: 32px 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+[hidden] { display: none !important; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.15; text-wrap: balance; }
+p { margin: 0; }
+header { display: flex; flex-direction: column; gap: 10px; }
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font: 700 0.85rem/1 var(--font-display);
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--leaf);
+}
+h1 { font-size: clamp(1.9rem, 6vw, 2.8rem); font-weight: 800; letter-spacing: -0.02em; max-width: 20ch; }
+.promise { font-size: 1.1rem; color: var(--muted); max-width: 50ch; }
+
+.calc {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 16px;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  display: flex; flex-direction: column; gap: 22px;
+  min-width: 0;
+}
+.slider { display: flex; flex-direction: column; gap: 8px; }
+.slider-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.slider label { font-weight: 600; }
+.value {
+  font: 800 1.3rem/1 var(--font-display);
+  color: var(--leaf);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.scale { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 10px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--leaf) var(--pct, 0%), var(--soft) var(--pct, 0%));
+  outline: none; margin: 6px 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface); border: 4px solid var(--leaf); cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface); border: 4px solid var(--leaf); cursor: pointer;
+}
+input[type="range"]:focus-visible { outline: 3px solid var(--honey); outline-offset: 4px; }
+.usage { font-size: 0.95rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 14px; }
+.usage strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.rec { background: var(--leaf); color: var(--leaf-ink); border: 0; }
+.rec .eyebrow { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+.rec h2 { font-size: 2rem; }
+.prices { display: flex; gap: 24px; flex-wrap: wrap; }
+.price-big { font: 800 2.4rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.price-big small { font-size: 1rem; font-weight: 600; opacity: 0.85; }
+.save {
+  background: var(--honey); color: #1d2a22;
+  border-radius: 14px; padding: 12px 14px; font-weight: 600;
+}
+.save strong { font-variant-numeric: tabular-nums; }
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.plan {
+  position: relative;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  display: flex; flex-direction: column; gap: 12px;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.plan .icon { font-size: 2rem; line-height: 1; }
+.plan h3 { font-size: 1.3rem; }
+.plan .amount { font: 800 2rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.plan .amount small { font-size: 0.95rem; font-weight: 600; color: var(--muted); }
+.plan ul { margin: 0; padding-left: 1.1em; color: var(--muted); display: grid; gap: 4px; }
+.plan .badge {
+  position: absolute; top: -13px; left: 20px;
+  background: var(--honey); color: #1d2a22;
+  font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 5px 10px; border-radius: 999px;
+}
+.plan.is-rec {
+  border-color: var(--leaf);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px -20px rgba(20, 50, 35, 0.5);
+}
+
+.cta { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.btn {
+  appearance: none; border: 0; border-radius: 999px;
+  background: var(--leaf); color: var(--leaf-ink);
+  font: 700 1.1rem/1 var(--font-display);
+  padding: 18px 36px; cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: scale(0.98); }
+.btn:focus-visible { outline: 3px solid var(--honey); outline-offset: 3px; }
+.demo-msg {
+  background: var(--soft); border-radius: 14px; padding: 12px 16px; font-weight: 600; max-width: 460px;
+}
+.demo-note { font-size: 0.85rem; color: var(--muted); text-align: center; }
+
+@media (max-width: 760px) {
+  .calc, .plans { grid-template-columns: 1fr; }
+  .plans { gap: 22px; }
+  .plan.is-rec { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15z" fill="currentColor"/><path d="M5 19l8-8" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Steep Street
+    </div>
+    <h1>Fresh loose-leaf tea, sized to how much your home drinks.</h1>
+    <p class="promise">Tell us how you sip and we'll pick the plan that keeps your mug full without paying for tea you won't use.</p>
+  </header>
+
+  <section class="calc">
+    <div class="panel">
+      <div class="slider">
+        <div class="slider-top">
+          <label for="cups">Cups per day, per person</label>
+          <span class="value" id="cupsVal"></span>
+        </div>
+        <input type="range" id="cups" min="1" max="6" step="1" value="2">
+        <div class="scale"><span>1</span><span>6</span></div>
+      </div>
+      <div class="slider">
+        <div class="slider-top">
+          <label for="people">Tea drinkers at home</label>
+          <span class="value" id="peopleVal"></span>
+        </div>
+        <input type="range" id="people" min="1" max="6" step="1" value="1">
+        <div class="scale"><span>1</span><span>6</span></div>
+      </div>
+      <div class="slider">
+        <div class="slider-top">
+          <label for="days">Days a week you drink tea</label>
+          <span class="value" id="daysVal"></span>
+        </div>
+        <input type="range" id="days" min="1" max="7" step="1" value="5">
+        <div class="scale"><span>1</span><span>7</span></div>
+      </div>
+      <p class="usage">That's about <strong id="monthlyCups"></strong> cups a month.</p>
+    </div>
+
+    <div class="panel rec" aria-live="polite">
+      <div class="eyebrow">We recommend</div>
+      <h2 id="recName"></h2>
+      <div class="prices">
+        <div><div class="price-big" id="recMonthly"></div></div>
+        <div><div class="price-big" id="recYearly"></div></div>
+      </div>
+      <p class="save" id="recSave"></p>
+    </div>
+  </section>
+
+  <section class="plans" id="plans"></section>
+
+  <section class="cta">
+    <button class="btn" id="getStarted" type="button">Get started</button>
+    <p class="demo-msg" id="demoMsg" hidden aria-live="polite">👋 This is a demo, so no order was placed. In the live shop, this button would take you to checkout.</p>
+    <p class="demo-note">Class demo. Nothing you type is sent or saved.</p>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  // Plans in order from smallest to largest. "cups" is the most each plan covers per month.
+  var plans = [
+    { name: "Taster", icon: "🌱", price: 12, cups: 40,
+      perks: ["1 pouch of loose-leaf a month", "About 40 cups", "Pick any blend"] },
+    { name: "Daily Ritual", icon: "🍵", price: 24, cups: 100,
+      perks: ["3 pouches a month", "About 100 cups", "Mix and match blends"] },
+    { name: "Full Kettle", icon: "🫖", price: 39, cups: Infinity,
+      perks: ["6 pouches a month", "About 200 cups", "Free seasonal blend"] }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var sliders = ["cups", "people", "days"];
+  var money = function (n) { return "$" + n.toLocaleString("en-US"); };
+
+  // Build plan cards once.
+  var planEls = plans.map(function (p) {
+    var card = document.createElement("article");
+    card.className = "plan";
+    var badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Best fit for you";
+    badge.hidden = true;
+    var icon = document.createElement("div");
+    icon.className = "icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = p.icon;
+    var h = document.createElement("h3");
+    h.textContent = p.name;
+    var amt = document.createElement("div");
+    amt.className = "amount";
+    amt.innerHTML = money(p.price) + " <small>/ month</small>";
+    var ul = document.createElement("ul");
+    p.perks.forEach(function (perk) {
+      var li = document.createElement("li");
+      li.textContent = perk;
+      ul.appendChild(li);
+    });
+    card.appendChild(badge);
+    card.appendChild(icon);
+    card.appendChild(h);
+    card.appendChild(amt);
+    card.appendChild(ul);
+    $("plans").appendChild(card);
+    return { card: card, badge: badge };
+  });
+
+  function update() {
+    var cups = +$("cups").value;
+    var people = +$("people").value;
+    var days = +$("days").value;
+
+    $("cupsVal").textContent = cups + (cups === 1 ? " cup" : " cups");
+    $("peopleVal").textContent = people + (people === 1 ? " person" : " people");
+    $("daysVal").textContent = days + (days === 1 ? " day" : " days");
+
+    sliders.forEach(function (id) {
+      var el = $(id);
+      var pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+      el.style.setProperty("--pct", pct + "%");
+    });
+
+    // A month is about 4.3 weeks.
+    var monthly = Math.round(cups * people * days * 4.3);
+    $("monthlyCups").textContent = monthly.toLocaleString("en-US");
+
+    var idx = 0;
+    while (monthly > plans[idx].cups) idx++;
+    var plan = plans[idx];
+
+    $("recName").textContent = plan.icon + " " + plan.name;
+    $("recMonthly").innerHTML = money(plan.price) + " <small>/ month</small>";
+    $("recYearly").innerHTML = money(plan.price * 12) + " <small>/ year</small>";
+
+    var next = plans[idx + 1];
+    if (next) {
+      var saving = (next.price - plan.price) * 12;
+      $("recSave").innerHTML = "You save <strong>" + money(saving) + " a year</strong> compared with " + next.name + ".";
+    } else {
+      $("recSave").textContent = "This is our biggest plan, so there's no plan above it to compare.";
+    }
+
+    planEls.forEach(function (el, i) {
+      var on = i === idx;
+      el.card.classList.toggle("is-rec", on);
+      el.badge.hidden = !on;
+    });
+  }
+
+  sliders.forEach(function (id) { $(id).addEventListener("input", update); });
+  $("getStarted").addEventListener("click", function () { $("demoMsg").hidden = false; });
+  update();
+})();
+</script>
+</body>
+</html>
